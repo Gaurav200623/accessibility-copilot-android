@@ -68,6 +68,7 @@ export async function fetchServerHealth(): Promise<ServerHealth> {
 
 export interface DescribeSceneResponse {
   description: string;
+  text?: string;
   safetyAlerts: string[];
   uncertainNote?: string;
   language: SpokenLanguage;
@@ -94,7 +95,18 @@ export function describeScene(
     },
     'Could not describe the surroundings right now.',
     options?.signal
-  );
+  ).then((response) => {
+    const description =
+      response && typeof response.description === 'string' && response.description.trim()
+        ? response.description.trim()
+        : response && typeof response.text === 'string'
+          ? response.text.trim()
+          : '';
+    if (!description) {
+      throw new Error('The vision service returned no scene description. Please try again.');
+    }
+    return { ...response, description };
+  });
 }
 
 export interface AskSceneResponse {

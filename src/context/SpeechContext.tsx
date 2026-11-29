@@ -10,6 +10,7 @@ import {
 } from 'react';
 import { useSettings } from './SettingsContext';
 import { requestNeuralTts } from '../services/api';
+import { decodeBase64Audio } from '../utils/audioUtils';
 import {
   decideSpeechEngineStrategy,
   getAvailableVoices,
@@ -73,12 +74,7 @@ const SILENT_UNLOCK_WAV =
   'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
 
 function base64ToAudioBlobUrl(base64: string, mimeType: string): string {
-  const binary = atob(base64);
-  const bytes = new Uint8Array(binary.length);
-  for (let i = 0; i < binary.length; i++) {
-    bytes[i] = binary.charCodeAt(i);
-  }
-  const blob = new Blob([bytes], { type: mimeType || 'audio/wav' });
+  const blob = new Blob([decodeBase64Audio(base64)], { type: mimeType || 'audio/wav' });
   return URL.createObjectURL(blob);
 }
 

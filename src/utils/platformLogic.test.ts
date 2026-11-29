@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { decodeBase64Audio } from './audioUtils.ts';
 import {
   classifyOnboardingIntent,
   CURATED_SIGN_PHRASES,
@@ -36,6 +37,42 @@ import {
   normalizeAppLanguage,
   UI_TRANSLATIONS,
 } from '../i18n/translations.ts';
+import { describeScene } from '../services/api.ts';
+
+test('audio base64 decoding accepts padded, unpadded, URL-safe, and data-URL payloads', () => {
+  assert.deepEqual(decodeBase64Audio('AQID'), new Uint8Array([1, 2, 3]));
+  assert.deepEqual(decodeBase64Audio('AQI='), decodeBase64Audio('AQI'));
+  assert.deepEqual(decodeBase64Audio('_w'), new Uint8Array([255]));
+  assert.deepEqual(decodeBase64Audio('data:audio/wav;base64,AQID'), new Uint8Array([1, 2, 3]));
+});
+
+test('audio base64 decoding reports malformed payloads clearly', () => {
+  assert.throws(() => decodeBase64Audio('not valid audio!'), /invalid audio data/i);
+});
+
+test('scene API rejects successful responses without a description using a clear error', async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => new Response('{}', { status: 200 });
+  try {
+    await assert.rejects(
+      describeScene('data:image/jpeg;base64,abc', 'hinglish'),
+      /vision service returned no scene description/i
+    );
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test('scene API normalizes text from compatible vision-service responses', async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => new Response(JSON.stringify({ text: ' A clear scene. ' }), { status: 200 });
+  try {
+    const response = await describeScene('data:image/jpeg;base64,abc', 'hinglish');
+    assert.equal(response.description, 'A clear scene.');
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
 
 test('onboarding intent classifier understands Hinglish, Hindi, and English utterances', () => {
   const blindHi = classifyOnboardingIntent('Mujhe dikhai nahi deta');
