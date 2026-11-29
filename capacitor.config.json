@@ -1,0 +1,12 @@
+﻿{
+  "appId": "com.accessibilitycopilot.app",
+  "appName": "Accessibility Copilot",
+  "webDir": "dist",
+  "backgroundColor": "#09090B",
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "allowMixedContent": false
+  }
+}
